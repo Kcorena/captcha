@@ -125,20 +125,10 @@ html,body{margin:0;padding:0;background:transparent;}
  let subject='', sequences=[];
  function show(text,success=false){msg.textContent=text;msg.classList.toggle('success',success);}
  function shake(){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');}
- // demo:xxx is an optional built-in illustrated placeholder; ordinary HTTPS URLs work directly.
- function source(s){
-  if(!s.startsWith('demo:'))return s;
-  const k=s.slice(5), n=Number(k.replace(/\D/g,''))||0;
-  const icons={cat:'🐈',dog:'🐕',tree:'🌳',car:'🚗',bird:'🐦',flower:'🌷',house:'🏠',fish:'🐟'};
-  const symbol=icons[k.replace(/\d/g,'')]||'◈';
-  const bg=['#e6d7bc','#c9dedc','#d5ddee','#e7cfbd','#d5e3c2'][n%5];
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="${bg}"/><circle cx="193" cy="40" r="22" fill="#fff4ce"/><path d="M0 171 Q60 120 120 175 T240 160 V240 H0Z" fill="#8fa98c"/><text x="120" y="154" font-size="108" text-anchor="middle" font-family="sans-serif">${symbol}</text></svg>`;
-  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
- }
  function load(url){return new Promise((resolve,reject)=>{
   const im=new Image();let timer=setTimeout(()=>finish(false),12000);
   function finish(ok){clearTimeout(timer);im.onload=im.onerror=null;ok?resolve(im):reject(new Error('image unavailable'));}
-  im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=source(url);
+  im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=url;
  });}
  function reset(){
   if(transitioning||passed)return;
@@ -156,7 +146,7 @@ html,body{margin:0;padding:0;background:transparent;}
    const g=generation;
    img.onload=()=>{if(g===generation)cell.ready=true;};
    img.onerror=()=>{if(g===generation){cell.ready=false;show('图片加载失败，请检查图片地址或重新开始。');}};
-   button.append(img);grid.append(button);img.src=source(seq[0]);
+   button.append(img);grid.append(button);img.src=seq[0];
    button.addEventListener('click',()=>advance(cell));
    if(seq.length>1)load(seq[1]).catch(()=>{});
   });
