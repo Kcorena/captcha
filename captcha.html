@@ -83,24 +83,41 @@ html,body{margin:0;padding:0;background:transparent;}
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- const args=new URLSearchParams(location.hash.slice(1));
- const theme=(args.get('theme')||'light').trim().toLowerCase();
+ const separator='!CAPTCHA!';
+ const hash=location.hash.slice(1);
+ const direct=hash.startsWith('v32'+separator)?hash.split(separator).slice(1):null;
+ const args=new URLSearchParams(hash);
+ function decodeLabel(value){
+  try{return decodeURIComponent(value);}catch(e){return value;}
+ }
+ function clean(value){
+  value=String(value||'').trim();
+  return /^\{\$[^{}]+\}$/.test(decodeLabel(value))?'':value;
+ }
+ function directConfig(parts){
+  const [theme,rounds,url,progress,data,config,...numbered]=parts.map(clean);
+  const n=Number(rounds);
+  const rows=data?data.split('@@'):numbered.slice(0,n);
+  return {rounds:n,url,progress,data:rows,theme,config};
+ }
+ const plain=direct?directConfig(direct):null;
+ const theme=decodeLabel(plain?plain.theme:(args.get('theme')||'light')).trim().toLowerCase();
  $('puzzle-wrap').dataset.theme=theme==='dark'?'dark':'light';
  const topic=$('puzzle-topic'), grid=$('puzzle-grid'), box=$('puzzle-box'), msg=$('puzzle-msg'), verify=$('puzzle-verify');
  let cfg={};
  try{
-  const encoded=args.get('config');
+  const encoded=plain?plain.config:args.get('config');
   if(encoded){
    if(!/^[A-Za-z0-9_-]+$/.test(encoded))throw Error('invalid config');
    const b64=encoded.replace(/-/g,'+').replace(/_/g,'/');
    const bytes=Uint8Array.from(atob(b64.padEnd(Math.ceil(b64.length/4)*4,'=')),c=>c.charCodeAt(0));
    cfg=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-  }else if(!location.hash){cfg={"rounds":3,"url":"#demo","progress":"show","data":["苹果~https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg;https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg;https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg","香蕉~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG;https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png;https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png;https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg","橙子~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg;https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg;https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg"]};}
+  }else if(plain){cfg=plain;}else if(!location.hash){cfg={"rounds":3,"url":"#demo","progress":"show","data":["苹果~https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg;https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg;https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg","香蕉~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG;https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png;https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png;https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg","橙子~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg;https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg;https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg"]};}
   if(!cfg||typeof cfg!=='object')throw Error('invalid config');
  }catch(e){cfg={};}
  const total=Number(cfg.rounds), destination=typeof cfg.url==='string'?cfg.url:'', showProgress=cfg.progress==='show';
  const raw=Array.isArray(cfg.data)?cfg.data:[];
- const rounds=raw.filter(line=>typeof line==='string').map(line=>{const [subject,...tiles]=line.split('~').map(v=>v.trim());return {subject,sequences:tiles.map(v=>v.split(';').map(t=>t.trim()).filter(Boolean))};});
+ const rounds=raw.filter(line=>typeof line==='string').map(line=>{const [subject,...tiles]=line.split('~').map(v=>v.trim());return {subject:plain&&!plain.config?decodeLabel(subject):subject,sequences:tiles.map(v=>v.split(';').map(t=>t.trim()).filter(Boolean))};});
  const valid=Number.isSafeInteger(total)&&total>0&&rounds.length===total&&rounds.every(r=>r.subject&&r.sequences.length===9&&r.sequences.every(q=>q.length));
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const viewport=box.parentElement, progress=$('puzzle-progress');
