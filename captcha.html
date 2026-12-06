@@ -106,7 +106,8 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
  const $=id=>document.getElementById(id);
  const separator='!CAPTCHA!';
  const hash=location.hash.slice(1);
- const direct=hash.startsWith('v32'+separator)?hash.split(separator).slice(1):null;
+ const v33=hash.startsWith('v33'+separator);
+ const direct=(v33||hash.startsWith('v32'+separator))?hash.split(separator).slice(1):null;
  const args=new URLSearchParams(hash);
  function decodeLabel(value){
   try{return decodeURIComponent(value);}catch(e){return value;}
@@ -116,10 +117,11 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
   return /^\{\$[^{}]+\}$/.test(decodeLabel(value))?'':value;
  }
  function directConfig(parts){
-  const [theme,rounds,url,progress,data,config,...numbered]=parts.map(clean);
+  const [theme,rounds,url,progress,data,config,...tail]=parts.map(clean);
+  const [page,base,...numbered]=v33?tail:['','',...tail];
   const n=Number(rounds);
   const rows=data?data.split('@@'):numbered.slice(0,n);
-  return {rounds:n,url,progress,data:rows,theme,config};
+  return {rounds:n,url,progress,data:rows,theme,config,page,base};
  }
  const plain=direct?directConfig(direct):null;
  const theme=decodeLabel(plain?plain.theme:(args.get('theme')||'light')).trim().toLowerCase();
@@ -153,9 +155,31 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
   fallbackPanel.hidden=!fallbackPanel.hidden;
   fallbackToggle.setAttribute('aria-expanded',String(!fallbackPanel.hidden));
  });
+ function imageDirectory(page,base){
+  if(base){
+   const u=new URL(base);
+   if(!['http:','https:'].includes(u.protocol)||u.search||u.hash)throw Error('invalid base');
+   if(!u.pathname.endsWith('/'))u.pathname+='/';
+   return u.href;
+  }
+  if(page){
+   const name=decodeLabel(page);
+   if(!/^[a-z0-9_-]+(?::[a-z0-9_-]+)?$/i.test(name))throw Error('invalid page');
+   return 'https://scp-wiki-cn.wdfiles.com/local--files/'+name+'/';
+  }
+  return '';
+ }
+ function imageAddress(value,dir){
+  if(/^https?:\/\//i.test(value))return value;
+  if(dir){try{return new URL(value,dir).href;}catch(e){return value;}}
+  return value;
+ }
+ let directory='',directoryValid=true;
+ try{directory=imageDirectory(clean((plain&&plain.page)||cfg.page),clean((plain&&plain.base)||cfg.base));}
+ catch(e){directoryValid=false;}
  const raw=Array.isArray(cfg.data)?cfg.data:[];
- const rounds=raw.filter(line=>typeof line==='string').map(line=>{const [subject,...tiles]=line.split('~').map(v=>v.trim());return {subject:plain&&!plain.config?decodeLabel(subject):subject,sequences:tiles.map(v=>v.split(';').map(t=>t.trim()).filter(Boolean))};});
- const valid=Number.isSafeInteger(total)&&total>0&&rounds.length===total&&rounds.every(r=>r.subject&&r.sequences.length===9&&r.sequences.every(q=>q.length));
+ const rounds=raw.filter(line=>typeof line==='string').map(line=>{const [subject,...tiles]=line.split('~').map(v=>v.trim());return {subject:plain&&!plain.config?decodeLabel(subject):subject,sequences:tiles.map(v=>v.split(';').map(t=>t.trim()).filter(Boolean).map(t=>imageAddress(t,directory)))};});
+ const valid=directoryValid&&Number.isSafeInteger(total)&&total>0&&rounds.length===total&&rounds.every(r=>r.subject&&r.sequences.length===9&&r.sequences.every(q=>q.length));
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const viewport=box.parentElement, progress=$('puzzle-progress');
  let generation=0, cells=[], passed=false, current=0, transitioning=false;
@@ -173,7 +197,7 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
  }
  function renderRound(){
   generation++;passed=false;cells=[];grid.replaceChildren();verify.disabled=transitioning;show('');
-  if(!valid){topic.textContent='配置错误';show('请检查 rounds、轮次题目及每轮九个图片格的配置。');verify.disabled=true;return;}
+  if(!valid){topic.textContent='配置错误';show('请检查轮数、每轮九格的图片配置，以及 page 或 base 参数。');verify.disabled=true;return;}
   ({subject,sequences}=rounds[current]);
   topic.textContent=subject;progress.hidden=!showProgress;progress.parentElement.hidden=!showProgress;progress.textContent=(current+1)+' / '+total;
   sequences.forEach((seq,i)=>{
