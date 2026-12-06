@@ -1,0 +1,2 @@
+/* Same-host reachability probe. This is not an iframe readiness check. */
+.captcha-v31-host > .captcha-v31-network-warning { display: none !important; }
