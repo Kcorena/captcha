@@ -2,6 +2,10 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>图片验证</title></head><body>
 <style>
 html,body{margin:0;padding:0;background:transparent;}
+/* Hide iframe scrollbars without clipping unusually long content. */
+html.puzzle-embedded{scrollbar-width:none;}
+html.puzzle-embedded::-webkit-scrollbar{display:none;}
+
 
 .puzzle-wrap{font:14px Arial,'Microsoft YaHei',sans-serif;color:#333;padding:10px;box-sizing:border-box;max-width:100%;}
 .puzzle-box{box-sizing:border-box;max-width:400px;margin:auto;background:white;border:1px solid #d5d5d5;padding:7px;box-shadow:0 2px 9px #0002;}
@@ -82,6 +86,7 @@ html,body{margin:0;padding:0;background:transparent;}
 <script>
 (function(){
  'use strict';
+ if(window.self!==window.top)document.documentElement.classList.add('puzzle-embedded');
  const $=id=>document.getElementById(id);
  const separator='!CAPTCHA!';
  const hash=location.hash.slice(1);
