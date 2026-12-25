@@ -7,7 +7,7 @@ html.puzzle-embedded{scrollbar-width:none;}
 html.puzzle-embedded::-webkit-scrollbar{display:none;}
 
 
-.puzzle-wrap{font:14px Arial,'Microsoft YaHei',sans-serif;color:#333;padding:10px;box-sizing:border-box;max-width:100%;}
+.puzzle-wrap{font:14px Arial,'Microsoft YaHei',sans-serif;color:#333;box-sizing:border-box;max-width:100%;}
 .puzzle-box{box-sizing:border-box;max-width:400px;margin:auto;background:white;border:1px solid #d5d5d5;padding:7px;box-shadow:0 2px 9px #0002;}
 .puzzle-box *{box-sizing:border-box;}
 .puzzle-header{background:#4a8bdb;color:white;padding:17px 20px;margin-bottom:4px;}
@@ -43,13 +43,13 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
 @keyframes puzzle-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @keyframes puzzle-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.puzzle-box.shake,.puzzle-grid button.busy:after{animation:none}.puzzle-grid img{transition:none}}
- .puzzle-viewport{position:relative;max-width:400px;margin:auto;overflow:hidden;isolation:isolate;}
-.puzzle-viewport .puzzle-outgoing{position:absolute;top:0;left:0;width:100%;margin:0;pointer-events:none;}
-.puzzle-viewport.is-transitioning{pointer-events:none;}
+.puzzle-viewport{--puzzle-gutter:18px;position:relative;box-sizing:border-box;max-width:calc(400px + 2 * var(--puzzle-gutter));margin:auto;padding:var(--puzzle-gutter);isolation:isolate;}
+.puzzle-viewport .puzzle-outgoing{position:absolute;inset-block-start:var(--puzzle-gutter);inset-inline:var(--puzzle-gutter);margin:0;pointer-events:none;}
+.puzzle-viewport.is-transitioning{overflow:hidden;pointer-events:none;}
 .puzzle-progress{margin-right:8px;}
 
 /* Dark theme overrides; light is the default. */
-.puzzle-wrap[data-theme="dark"]{color-scheme:dark;font:14px Arial,'Microsoft YaHei',sans-serif;color:#e8eaed;padding:10px;box-sizing:border-box;max-width:100%;}
+.puzzle-wrap[data-theme="dark"]{color-scheme:dark;color:#e8eaed;}
 .puzzle-wrap[data-theme="dark"] .puzzle-box{box-sizing:border-box;max-width:400px;margin:auto;background:#202124;border:1px solid #41454b;padding:7px;box-shadow:0 2px 12px #0006;}
 .puzzle-wrap[data-theme="dark"] .puzzle-header{background:#28558d;color:#f1f5ff;padding:17px 20px;margin-bottom:4px;}
 .puzzle-wrap[data-theme="dark"] .puzzle-grid button{position:relative;display:block;aspect-ratio:1;overflow:hidden;border:0;background:#30343a;padding:0;cursor:pointer;min-width:0;}
@@ -124,8 +124,8 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
   return {rounds:n,url,progress,data:rows,theme,config,page,base};
  }
  const plain=direct?directConfig(direct):null;
- const theme=decodeLabel(plain?plain.theme:(args.get('theme')||'light')).trim().toLowerCase();
- $('puzzle-wrap').dataset.theme=theme==='dark'?'dark':'light';
+ const outerTheme=plain?plain.theme:clean(args.get('theme'));
+ const outerUrl=plain?plain.url:clean(args.get('url'));
  const topic=$('puzzle-topic'), grid=$('puzzle-grid'), box=$('puzzle-box'), msg=$('puzzle-msg'), verify=$('puzzle-verify');
  let cfg={};
  try{
@@ -136,9 +136,12 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
    const bytes=Uint8Array.from(atob(b64.padEnd(Math.ceil(b64.length/4)*4,'=')),c=>c.charCodeAt(0));
    cfg=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }else if(plain){cfg=plain;}else if(!location.hash){cfg={"rounds":3,"url":"#demo","progress":"show","data":["苹果~https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg;https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg;https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg","香蕉~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG;https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png;https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png;https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg","橙子~https://upload.wikimedia.org/wikipedia/commons/9/9d/Orange-fruit.jpg;https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg;https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/d/d5/Apple15112024.jpg~https://upload.wikimedia.org/wikipedia/commons/8/8e/Banana_Fruit.JPG~https://upload.wikimedia.org/wikipedia/commons/0/02/Pear_fruit.jpg~https://upload.wikimedia.org/wikipedia/commons/4/42/Citrus_sinensis.jpg;https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/a/ad/Apple_on_red_background.jpg~https://upload.wikimedia.org/wikipedia/commons/6/69/Banana.png~https://upload.wikimedia.org/wikipedia/commons/e/e7/Banana_fruit_on_white_background.jpg~https://upload.wikimedia.org/wikipedia/commons/1/1f/Red_apple_on_white_background.jpg"]};}
-  if(!cfg||typeof cfg!=='object')throw Error('invalid config');
+  if(!cfg||typeof cfg!=='object'||Array.isArray(cfg))throw Error('invalid config');
  }catch(e){cfg={};}
- const total=Number(cfg.rounds), destination=typeof cfg.url==='string'?cfg.url:'', showProgress=cfg.progress==='show';
+ const theme=decodeLabel(outerTheme||(typeof cfg.theme==='string'?cfg.theme:'')).trim().toLowerCase();
+ $('puzzle-wrap').dataset.theme=theme==='dark'?'dark':'light';
+ const destination=(typeof cfg.url==='string'&&clean(cfg.url))||outerUrl;
+ const showProgress=cfg.progress==='show';
  const fallbackToggle=$('puzzle-fallback-toggle'),fallbackPanel=$('puzzle-fallback-panel'),fallbackLink=$('puzzle-fallback-link');
  let fallbackUrl=null;
  try{
@@ -177,9 +180,29 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
  let directory='',directoryValid=true;
  try{directory=imageDirectory(clean((plain&&plain.page)||cfg.page),clean((plain&&plain.base)||cfg.base));}
  catch(e){directoryValid=false;}
+ function legacyRound(line){
+  const [subject,...tiles]=line.split('~').map(v=>v.trim());
+  return {
+   subject:plain&&!plain.config?decodeLabel(subject):subject,
+   sequences:tiles.map(tile=>tile.split(';').map(value=>value.trim()).filter(Boolean))
+  };
+ }
+ function validRound(round){
+  return round&&typeof round.subject==='string'&&round.subject.trim()&&
+   Array.isArray(round.sequences)&&round.sequences.length===9&&
+   round.sequences.every(sequence=>Array.isArray(sequence)&&sequence.length>0&&
+    sequence.every(value=>typeof value==='string'&&value.trim()));
+ }
+ const structured=Array.isArray(cfg.rounds);
  const raw=Array.isArray(cfg.data)?cfg.data:[];
- const rounds=raw.filter(line=>typeof line==='string').map(line=>{const [subject,...tiles]=line.split('~').map(v=>v.trim());return {subject:plain&&!plain.config?decodeLabel(subject):subject,sequences:tiles.map(v=>v.split(';').map(t=>t.trim()).filter(Boolean).map(t=>imageAddress(t,directory)))};});
- const valid=directoryValid&&Number.isSafeInteger(total)&&total>0&&rounds.length===total&&rounds.every(r=>r.subject&&r.sequences.length===9&&r.sequences.every(q=>q.length));
+ const configuredRounds=structured?cfg.rounds:raw.filter(line=>typeof line==='string').map(legacyRound);
+ const total=structured?configuredRounds.length:Number(cfg.rounds);
+ const valid=directoryValid&&Number.isSafeInteger(total)&&total>0&&
+  configuredRounds.length===total&&configuredRounds.every(validRound);
+ const rounds=valid?configuredRounds.map(({subject,sequences})=>({
+  subject:subject.trim(),
+  sequences:sequences.map(sequence=>sequence.map(value=>imageAddress(value.trim(),directory)))
+ })):[];
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const viewport=box.parentElement, progress=$('puzzle-progress');
  let generation=0, cells=[], passed=false, current=0, transitioning=false;
@@ -232,7 +255,7 @@ html.puzzle-embedded::-webkit-scrollbar{display:none;}
   const oldBox=box.cloneNode(true);
   oldBox.removeAttribute('id');oldBox.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   oldBox.classList.remove('shake');oldBox.classList.add('puzzle-outgoing');oldBox.inert=true;oldBox.setAttribute('aria-hidden','true');
-  viewport.style.minHeight=box.offsetHeight+'px';viewport.classList.add('is-transitioning');viewport.append(oldBox);
+  viewport.style.minHeight='calc('+box.offsetHeight+'px + 2 * var(--puzzle-gutter))';viewport.classList.add('is-transitioning');viewport.append(oldBox);
   box.classList.remove('shake');current++;renderRound();
   try{
    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&box.animate){
